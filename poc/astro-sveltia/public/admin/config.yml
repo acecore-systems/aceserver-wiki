@@ -10,6 +10,8 @@ backend:
     - token
   include_credentials: true
 
+logout_redirect_url: /admin/signed-out/
+
 output:
   omit_empty_optional_fields: true
 
