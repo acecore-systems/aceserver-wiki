@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import { parse } from 'yaml'
 
 import { onRequestGet } from '../functions/admin/config.yml.ts'
+import adminConfig from '../public/admin/config.yml?raw'
+import signedOut from '../public/admin/signed-out/index.html?raw'
 import adminIndex from '../public/admin/index.html?raw'
 import adminInit from '../public/admin/init.js?raw'
 
@@ -28,24 +31,17 @@ describe('Sveltia config delivery', () => {
     expect(adminInit).toContain("form.method = 'post'")
   })
 
-  it('rewrites GitHub API roots to the current protected origin', async () => {
+  it('serves the local logout route and rewrites GitHub API roots to the protected origin', async () => {
     const next = vi.fn(async (request: Request) => {
       expect(request.headers.get('If-Modified-Since')).toBeNull()
       expect(request.headers.get('If-None-Match')).toBeNull()
 
-      return new Response(
-        [
-          'backend:',
-          '  api_root: /admin/api/github',
-          '  graphql_api_root: /admin/api/graphql',
-        ].join('\n'),
-        {
-          headers: {
-            'Content-Type': 'application/yaml',
-            ETag: '"stale-config"',
-          },
+      return new Response(adminConfig, {
+        headers: {
+          'Content-Type': 'application/yaml',
+          ETag: '"stale-config"',
         },
-      )
+      })
     })
     const response = await onRequestGet({
       request: new Request('https://wiki-admin.example.test/admin/config.yml', {
@@ -58,6 +54,9 @@ describe('Sveltia config delivery', () => {
     } as unknown as Parameters<typeof onRequestGet>[0])
     const config = new TextDecoder().decode(await response.arrayBuffer())
 
+    expect(parse(config).logout_redirect_url).toBe('/admin/signed-out/')
+    expect(signedOut).toContain('<a href="/admin/">Acecore Account でログイン</a>')
+    expect(signedOut).not.toMatch(/<(?:input|script)\b/i)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(response.headers.get('ETag')).toBeNull()
     expect(config).toContain(
