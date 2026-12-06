@@ -12,15 +12,11 @@ describe('CMS AI integration', () => {
     expect(admin).toMatch(/\/admin\/ai-panel\.js/)
     expect(client).toMatch(/\/admin\/api\/ai/)
     expect(client).toMatch(/sessionEndpoint/)
-    expect(client).toMatch(/reasoningEffort/)
-    for (const effort of ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
-      expect(client).toContain(`<option value="${effort}"`)
-    expect(client).toMatch(
-      /if \(conversation\?\.id !== next\.id\)\s+effort\.value = next\.reasoningEffort/,
-    )
-    expect(client).toMatch(
-      /session\?\.capabilities\?\.edit \? 'medium' : 'low'/,
-    )
+    expect(client).not.toMatch(/reasoningEffort|reasoning_effort|考える深さ|高いほど|利用量が増える/)
+    expect(client).toMatch(/type="submit">送信/)
+    expect(client).toMatch(/data\.set\(['"]instruction['"]/)
+    expect(client).toMatch(/data\.append\(['"]images['"]/)
+    expect(client).toMatch(/apiRoot \+ ['"]\/jobs['"]/)
     expect(client).toMatch(/cms-ai-image-input/)
     expect(client).toMatch(/revokeObjectURL/)
     expect(client).toMatch(/\/messages/)
