@@ -34,9 +34,9 @@
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.10",
-    "astro": "7.4.13",
+    "astro": "7.4.14",
     "graphql": "17.1.0",
-    "jose": "6.2.18",
+    "jose": "6.2.19",
     "mdast-util-from-markdown": "2.1.0",
     "remark-parse": "11.0.0",
     "unified": "11.0.5",
@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@cloudflare/vitest-plugin": "1.9.2",
+    "@cloudflare/vitest-plugin": "1.10.3",
     "@types/node": "26.6.11",
     "devalue": "6.0.4",
     "pagefind": "^1.6.0",
@@ -52,7 +52,7 @@
     "turndown": "^7.2.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "wrangler": "4.168.0"
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "ws@>=8.0.0 <8.23.0": "8.23.1",
