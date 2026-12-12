@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -53,6 +54,60 @@ test('15記事のcorpusを検証し、dry-runはcredentialを要求しない', a
   assert.equal(result.dryRun, true)
   assert.equal(result.sources, 15)
   assert.equal(result.vectors, 15)
+})
+
+test('定期照合は一致と同件数の差を区別し、索引欠落でも読み取りだけ行う', async () => {
+  const ids = createCorpus().chunks.map(({ id }) => id)
+  const version = createHash('sha256').update([...ids].sort().join('\n')).digest('hex').slice(0, 20)
+  const options = {
+    accountId: 'account',
+    apiToken: 'token',
+    indexName: PRODUCTION_INDEX,
+    confirmProduction: PRODUCTION_INDEX,
+    checkVersion: version,
+  }
+  for (const [remoteIds, current] of [
+    [ids, true],
+    [[...ids.slice(1), 'v1-' + 'f'.repeat(48)], false],
+  ]) {
+    const calls = []
+    const fetchImpl = async (input, init = {}) => {
+      assert.equal(init.method ?? 'GET', 'GET')
+      const url = new URL(input)
+      calls.push(url)
+      if (url.pathname.endsWith(PRODUCTION_INDEX)) {
+        return cloudflareResponse({ config: { dimensions: 1024, metric: 'cosine' } })
+      }
+      assert.match(url.pathname, /\/list$/u)
+      const second = url.searchParams.get('cursor') === 'next'
+      const page = second ? remoteIds.slice(8) : remoteIds.slice(0, 8)
+      return cloudflareResponse({
+        vectors: page.map((id) => ({ id })),
+        count: page.length,
+        totalCount: remoteIds.length,
+        isTruncated: !second,
+        ...(!second ? { nextCursor: 'next' } : {}),
+      })
+    }
+    assert.deepEqual(await syncVectorize({ ...options, fetchImpl }), { current })
+    assert.equal(calls.length, 3)
+  }
+  const missing = await syncVectorize({
+    ...options,
+    fetchImpl: async (_input, init = {}) => {
+      assert.equal(init.method ?? 'GET', 'GET')
+      return new Response('{}', { status: 404 })
+    },
+  })
+  assert.deepEqual(missing, { current: false })
+})
+
+test('定期照合のスキップ条件は手動復旧に適用せず、公開状態を再確認する', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/sync-vectorize.yml', import.meta.url), 'utf8')
+  assert.match(workflow, /id: probe\s+if: github\.event_name == 'schedule'/u)
+  assert.match(workflow, /--confirm-production "\$index" --check-version "\$CORPUS_VERSION"/u)
+  assert.match(workflow, /--print-current-with-version[\s\S]*"\$BUILT_COMMIT \$CORPUS_VERSION"/u)
+  assert.match(workflow, /name: Build deployed site corpus\s+if: steps\.probe\.outputs\.needs_build != 'false'/u)
 })
 
 test('検索本文を含むmetadataのUTF-8上限超過を拒否する', () => {
