@@ -172,6 +172,12 @@ if (isDirectExecution()) {
 
   if (command === '--print-current') {
     console.log(await readDeployedCommit(targetUrl))
+  } else if (command === '--print-current-with-version') {
+    if (process.argv.length !== 4) {
+      throw new Error('--print-current-with-version does not accept additional arguments.')
+    }
+    const { commit, searchCorpusVersion } = await readDeployedBuild(targetUrl)
+    console.log(`${commit} ${searchCorpusVersion}`)
   } else if (command === '--assert-current') {
     const expectedCommit = process.argv[4]
     const corpusFile = process.argv[5]

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -50,6 +51,7 @@ export async function syncVectorize({
   indexName = process.env.VECTORIZE_INDEX_NAME,
   confirmProduction = process.env.VECTORIZE_CONFIRM_PRODUCTION,
   corpusFile = DEFAULT_CORPUS_FILE,
+  checkVersion,
   dryRun = false,
   waitForMutations = true,
   allowLargeDelete = false,
@@ -61,8 +63,12 @@ export async function syncVectorize({
   logger = console,
 } = {}) {
   const voyageModel = indexName === VOYAGE_INDEX_NAME ? requireVoyageEmbeddingModel() : null
-  const corpus = JSON.parse(await readFile(corpusFile, 'utf8'))
-  validateCorpus(corpus)
+  const checkingVersion = checkVersion !== undefined
+  if (checkingVersion && (dryRun || !CORPUS_VERSION_PATTERN.test(checkVersion))) {
+    throw new Error('--check-version requires a 20-character published version without --dry-run.')
+  }
+  const corpus = checkingVersion ? null : JSON.parse(await readFile(corpusFile, 'utf8'))
+  if (!checkingVersion) validateCorpus(corpus)
   validateIndexName(indexName, { required: !dryRun })
 
   if (dryRun) {
@@ -101,7 +107,8 @@ export async function syncVectorize({
     sleepImpl,
     randomImpl,
   })
-  const index = await ensureIndex(client, indexName)
+  const index = await ensureIndex(client, indexName, { allowCreate: !checkingVersion })
+  if (checkingVersion && index === null) return { current: false }
   validateIndexConfiguration(index, indexName)
 
   const currentIds = await listVectorIds(client, indexName, {
@@ -110,6 +117,19 @@ export async function syncVectorize({
     retryBaseDelayMs,
   })
   validateExistingVectorIds(currentIds, indexName)
+
+  if (checkingVersion) {
+    const actualVersion = createHash('sha256')
+      .update([...currentIds].sort().join('\n'))
+      .digest('hex')
+      .slice(0, 20)
+    return {
+      current:
+        currentIds.size >= MIN_VECTOR_COUNT &&
+        currentIds.size <= MAX_VECTOR_COUNT &&
+        actualVersion === checkVersion,
+    }
+  }
 
   const expectedIds = new Set(corpus.chunks.map(({ id }) => id))
   const chunksToUpsert = corpus.chunks.filter(({ id }) => !currentIds.has(id))
@@ -487,7 +507,7 @@ function sleep(milliseconds) {
   )
 }
 
-async function ensureIndex(client, indexName) {
+async function ensureIndex(client, indexName, { allowCreate }) {
   const encodedName = encodeURIComponent(indexName)
   try {
     const payload = await client.request(`/vectorize/v2/indexes/${encodedName}`)
@@ -498,6 +518,7 @@ async function ensureIndex(client, indexName) {
     }
   }
 
+  if (!allowCreate) return null
   if (indexName === VOYAGE_INDEX_NAME) {
     throw new Error('Voyage candidate index must already exist.')
   }
@@ -912,6 +933,9 @@ function parseArguments(argv) {
       options.indexName = argv[++index]
     } else if (argument === '--confirm-production') {
       options.confirmProduction = argv[++index]
+    } else if (argument === '--check-version') {
+      options.checkVersion = argv[++index]
+      if (!options.checkVersion) throw new Error('--check-version requires a value.')
     } else if (argument === '--corpus') {
       options.corpusFile = resolve(argv[++index])
     } else {
@@ -930,5 +954,14 @@ function isDirectExecution() {
 }
 
 if (isDirectExecution()) {
-  await syncVectorize(parseArguments(process.argv.slice(2)))
+  const options = parseArguments(process.argv.slice(2))
+  if (options.checkVersion !== undefined) {
+    const { current } = await syncVectorize({
+      ...options,
+      logger: { log: (message) => console.error(message) },
+    })
+    console.log(current ? 'current' : 'different')
+  } else {
+    await syncVectorize(options)
+  }
 }

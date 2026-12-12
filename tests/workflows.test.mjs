@@ -63,6 +63,10 @@ test('Vectorize credential is used only by the protected-main production sync', 
     workflow,
     'Resolve deployed site commit',
   )
+  const productionProbe = getStepBlock(
+    workflow,
+    'Check if the published corpus already matches the active indexes',
+  )
   const productionSync = getStepBlock(
     workflow,
     'Sync production Vectorize index',
@@ -89,10 +93,15 @@ test('Vectorize credential is used only by the protected-main production sync', 
     productionSync,
     /secrets\.CLOUDFLARE_WIKI_SEARCH_PRODUCTION_API_TOKEN/u,
   )
+  assert.match(productionProbe, /if: github\.event_name == 'schedule'/u)
+  assert.match(
+    productionProbe,
+    /secrets\.CLOUDFLARE_WIKI_SEARCH_PRODUCTION_API_TOKEN[\s\S]*--check-version "\$CORPUS_VERSION"/u,
+  )
   assert.doesNotMatch(workflow, /CLOUDFLARE_WIKI_SEARCH_PREVIEW_API_TOKEN/u)
   assert.equal(
     workflow.match(/CLOUDFLARE_WIKI_SEARCH_PRODUCTION_API_TOKEN/gmu)?.length,
-    3,
+    4,
   )
   assert.doesNotMatch(workflow, /secrets\.OPENAI_API_KEY/u)
   assert.doesNotMatch(workflow, /aceserver-wiki-search-bge-m3-1024-preview/u)
