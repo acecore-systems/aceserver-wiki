@@ -183,7 +183,7 @@ jobs:
           site/poc/astro-sveltia/dist/vector-corpus.json
 
       - name: Sync production Vectorize index
-        if: steps.probe.outputs.needs_build != 'false' && vars.WIKI_BGE_SYNC_ENABLED != 'false'
+        if: vars.WIKI_BGE_SYNC_ENABLED != 'false' && steps.probe.outputs.needs_build != 'false'
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: db9b62f409f463da7acbcc374b8385d0
@@ -200,7 +200,7 @@ jobs:
             --corpus site/poc/astro-sveltia/dist/vector-corpus.json
 
       - name: Confirm Voyage corpus is still public
-        if: steps.probe.outputs.needs_build != 'false' && vars.WIKI_VOYAGE_SYNC_ENABLED == 'true'
+        if: vars.WIKI_VOYAGE_SYNC_ENABLED == 'true' && steps.probe.outputs.needs_build != 'false'
         env:
           BUILT_COMMIT: ${{ steps.site.outputs.commit }}
         run: >-
@@ -211,7 +211,7 @@ jobs:
           site/poc/astro-sveltia/dist/vector-corpus.json
 
       - name: Sync Voyage candidate Vectorize index
-        if: steps.probe.outputs.needs_build != 'false' && vars.WIKI_VOYAGE_SYNC_ENABLED == 'true'
+        if: vars.WIKI_VOYAGE_SYNC_ENABLED == 'true' && steps.probe.outputs.needs_build != 'false'
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: db9b62f409f463da7acbcc374b8385d0
@@ -229,7 +229,7 @@ jobs:
             --corpus site/poc/astro-sveltia/dist/vector-corpus.json
 
       - name: Confirm synced Voyage corpus is still public
-        if: steps.probe.outputs.needs_build != 'false' && vars.WIKI_VOYAGE_SYNC_ENABLED == 'true'
+        if: vars.WIKI_VOYAGE_SYNC_ENABLED == 'true' && steps.probe.outputs.needs_build != 'false'
         env:
           BUILT_COMMIT: ${{ steps.site.outputs.commit }}
         run: >-
