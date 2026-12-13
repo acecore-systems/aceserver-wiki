@@ -15,3 +15,5 @@ poc/astro-sveltia/src/**/*.astro
 # Migrated CMS content and its source-evidence hashes must remain byte-stable.
 poc/astro-sveltia/migration/
 poc/astro-sveltia/src/content/wiki/
+**/ace-ui.generated.css
+**/ace-interactions.generated.js

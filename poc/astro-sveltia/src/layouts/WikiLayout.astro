@@ -14,6 +14,7 @@ import {
 } from '../config/wiki'
 import { serializeJsonForHtmlScript } from '../lib/safe-json'
 import type { WikiCategoryGroup } from '../lib/wiki'
+import interactionsUrl from './ace-interactions.generated.js?url&no-inline'
 import '../styles/global.css'
 import '../styles/markdown.css'
 
@@ -134,5 +135,6 @@ const websiteJsonLd = serializeJsonForHtmlScript({
         </div>
       </footer>
     </div>
+    <script is:inline nonce="__CSP_NONCE__" type="module" src={interactionsUrl}></script>
   </body>
 </html>
