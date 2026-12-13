@@ -16,3 +16,4 @@ poc/astro-sveltia/src/**/*.astro
 poc/astro-sveltia/migration/
 poc/astro-sveltia/src/content/wiki/
 **/ace-ui.generated.css
+**/ace-interactions.generated.js
