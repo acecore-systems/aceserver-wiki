@@ -587,6 +587,11 @@ a:hover {
 }
 
 .breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--ace-target);
+  max-inline-size: 100%;
+  vertical-align: middle;
   color: inherit;
 }
 
