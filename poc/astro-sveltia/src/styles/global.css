@@ -1,8 +1,7 @@
+@import './ace-ui.generated.css';
 :root {
   color-scheme: light;
-  --font-sans:
-    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP',
-    'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+  --font-sans: var(--ace-sans);
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
